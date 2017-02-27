@@ -11,6 +11,8 @@ In other case you can copy it in the same folder of you main cpp file and use
 
     #include "path_to_file/CNet.cpp"
 
+The code has to be compiled for C++11, since it makes heavy use of STL functions.
+
 # Network construction
 
 First you want to create a CNetwork object using the constructor:
@@ -23,10 +25,12 @@ Take in account that the max_network_size is limited to 10<sup>6</sup> inside th
 
 You can create different well-known network models using the class. These are:
 
-        void create_albert_barabasi(int m0, int m, unsigned int random_seed);
-        void create_configurational(int nodes, int kmin, double gamma, unsigned int random_seed);
-        void create_wats_strogatz(int nodes, int regular_connections, double p, unsigned int random_seed);
-        void create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed);
+```c++
+void create_albert_barabasi(int m0, int m, unsigned int random_seed);
+void create_configurational(int nodes, int kmin, double gamma, unsigned int random_seed);
+void create_wats_strogatz(int nodes, int regular_connections, double p, unsigned int random_seed);
+void create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed);
+```
 
 - For the Albert Barabasi network, m0 is the initial number of nodes (which are fully connected between them), and m the number of links that a new node will have. Network will grow until the maximum size defined before (to change in future versions).
 - For the configuration network, the first argument gives the number of nodes needed, and gamma is the exponent of the scale-free network (which has to be greater than 2).
@@ -39,19 +43,85 @@ Note that all the methods require a random seed for the random number generator.
 
 In order to create nodes, you first want to allocate the space for the new nodes:
 
-    add_nodes(int number_of_nodes) 
+```c++
+add_nodes(int number_of_nodes) 
+```
 
 Even if you network has a maximum size of one million nodes, the amount of memory used will be only the used by number_of_nodes and the links between them. 
 You can add links as:
- 
-        void add_link(int from, int to);
-        void add_link(int from, int to, double w);
+
+```c++ 
+void add_link(int from, int to);
+void add_link(int from, int to, double w);
+```
 
 where from and to are the indices of the nodes. When you add N nodes to the network, you have nodes labelled as 0,1,2...N-1. You can also put a weight to the link. This will allocate a new link in memory.
 
 It is also possible to remove nodes and links. For the first,
 
-    bool remove_node(int index);
-    bool remove_link(int from, int to);
+```c++
+bool remove_node(int index);
+bool remove_link(int from, int to);
+```
 
 delete the node with the index, and returns true if it the node exists. The same holds for the links.
+
+# Exploring the Network
+
+## Node/Links properties
+
+The class has some function to compute network properties. For single nodes:
+
+```c++
+int degree(int node_index);
+double clustering_coef(int node_index);
+void bread_first_search(int node, vector<int> &node_indices, vector<int> &dist);
+```
+
+First one gives the degree of the node, second is a computation of the clustering coefficient, and last one computes the distance to all other nodes in the network. Distance to node j is in dist[j]. This will have value -1 if the node is not accesible.
+
+For individual links, the functions are pretty self-explanatory:
+
+```c++
+int get_link_count();
+double get_weight(int link_index);
+int get_link_index(int from, int to);
+```
+
+## Analyzing global properties
+
+Usually one wants to know also some global properties of the network, so there functions for computing the average clustering coefficient, as well as analyzing the degree distribution:
+
+```c++
+double mean_clustering_coef();
+double average_pathlenght();
+int component_size(vector<int> &node_in_this_component, vector<int> &size_of_components);
+vector<int> degree_distribution();
+double mean_degree();
+vector<double> degree_correlation(vector<int> &distribution);
+```
+
+The component_size function is useful to know if the network is connected or not. It will return a vector with a node of every component, as well as the size of the component. The component can be obtained using breadth first search, since in an undirected all the accesible nodes are in the same network component. 
+The degree correlation function has to compute the distribution also. Calling `degree_correlation(distribution)` is then equivalent (but slower) to make `distribution = degree_distribution()`. If you need both vectors, calling only the correlation function will run faster.
+
+## Working with neighbours
+
+A very common task is to get neighbours of a node. This can be done using the functions
+
+```c++
+vector<unsigned int> get_neighs(int node_index);
+int get_neigh_at(int node_index, int k);
+```
+
+First one will return a vector filled with the neighbours' indices of node_index to work with them. The second one gives the k-th neighbour of the node_index. Since a node has a number of neighbours equal to its degree, a common way to access and work with this nodes is
+
+```c++
+for (i=0; i < degree(node_index); i++)
+{
+       cout << "The " << i << "-th neighbour of " << node_index << " is " << get_neigh_at(node_index, i) << endl;
+}
+```
+
+The order of `get_neigh_at` is only _O(1)_ since CNetwork architecture is simply this, storing the neighbours of every node.
+
+
