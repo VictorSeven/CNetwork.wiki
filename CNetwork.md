@@ -124,4 +124,35 @@ for (i=0; i < degree(node_index); i++)
 
 The order of `get_neigh_at` is only _O(1)_ since CNetwork architecture is simply this, storing the neighbours of every node.
 
+#Import and Export
 
+Finally, it is important to be able to export and import data. To import data, this should be saved in MTX format. This is the one employed at the [network repository](http://networkrepository.com/). It is defined as:
+
+```
+%Comments of first lines
+%Then we write: number of nodes, number of nodes, number of links
+%And after that we write: from, to, weight (optional)
+100 100 3
+0 1 0.23
+0 5 0.56
+16 58 0.89
+``` 
+
+This format was created to represent a general NxM sparse matrix. Although most programs don't have a MTX exporter, there are many similar formats which write data as from-to-weight or simply from-to. Simply eliminating commas and adding the number of nodes and links will be enough. 
+
+Then we can do:
+
+```c++
+CNetwork net(100);
+net.read_mtx("my_network.mtx");
+```
+
+in order to import all the data in the CNetwork class. In addition to that, it is also possible to export:
+
+```c++
+net.write_graphml("graph_export", labels, info);
+net.write_mtx("mtx_export");
+```
+
+where `labels` and `info` are two string vectors which are used to store additional information. In particular, labels are an alternative name for the node, instead of the index, while info is an additional parameter that maybe useful for the user.
+In the future, custom-user data for the nodes and links will be implemented as a template, and exported in the graphml file.   
