@@ -39,7 +39,7 @@ void create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed);
 
 Note that all the methods require a random seed for the random number generator. Using always the same seed will lead to the same network, which is useful for testing. If you want different networks, be careful to change this number.
 
-## Adding/Removing with nodes and links
+## Adding/Removing nodes and links
 
 In order to create nodes, you first want to allocate the space for the new nodes:
 
