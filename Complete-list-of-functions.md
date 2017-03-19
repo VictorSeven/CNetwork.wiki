@@ -1,6 +1,7 @@
 This is the complete list of implemented functions in CNetwork. Most of them are explained in the home wiki page. The list is presented here so the user can have the declaration of all the functions:
 
 ```c++
+
 void add_nodes(int n);
 bool remove_node(int index);
 void add_link(int from, int to);
@@ -22,7 +23,6 @@ void create_configurational(int nodes, int kmin, double gamma, unsigned int rand
 void create_wats_strogatz(int nodes, int regular_connections, double p, unsigned int random_seed);
 void create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed);
 
-
 int degree(int node_index);
 vector<int> get_link(int link_index);
 double get_weight(int link_index);
@@ -34,9 +34,25 @@ int get_num_neighs(int node_index);
 int get_neigh_at(int node_index, int k);
 int get_a(int i, int j);
 
-void write_graphml(string filename, vector<string> labels = vector<string>(),  vector<string> info = vector<string>());
+void define_property(string name, string type, bool is_for_nodes);
+void set_value(string name, int index, double value);
+void set_value(string name, int index,  int value);
+void set_value(string name, int index,  bool value);
+void set_value(string name, int index,  string value);
+double get_value_d(string name, int index);
+int get_value_i(string name, int index);
+bool get_value_b(string name, int index);
+string get_value_s(string name, int index);
+
+
+void write_graphml(string filename, vector<string> labels = vector<string>());
 void write_mtx(string filename);
 void read_mtx(string filename);
 
+//Templated CNetwork<class_type>
+void set_value(int index, class_type val);
+class_type get_value(int index); 
+
 CNetwork(int max_size, bool weight);
+
 ```
