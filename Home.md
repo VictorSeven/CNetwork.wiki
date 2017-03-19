@@ -17,9 +17,12 @@ The code has to be compiled for C++11, since it makes heavy use of STL functions
 
 First you want to create a CNetwork object using the constructor:
 
-    CNetwork net(int max_network_size, bool is_weighted)
+    CNetwork<type> net(int max_network_size, bool is_weighted)
 
 Take in account that the max_network_size is limited to 10<sup>6</sup> inside the class. You can tweak this value (MAX_SIZE, which is defined at the beginning of the code) if you need, but take in account the amount of memory needed for this.
+
+The `type` is to indicate a data type for the nodes. They can store any class you want. This is used to run dynamics over the network.
+If you don't worry about it, you can leave it as `CNetwork<>` in which case the `int` type is selected. Next versions will include a specialization in order to make this default type as `void`.   
 
 ## Pre-built Models
 
@@ -124,6 +127,23 @@ for (i=0; i < degree(node_index); i++)
 
 The order of `get_neigh_at` is only _O(1)_ since CNetwork architecture is simply this, storing the neighbours of every node.
 
+## Dynamics
+
+In order to run some dynamics over the network, each node has a property assigned. The type of the property is given by the template. For example,
+
+    CNetwork<int> net_i(1000, false); //Nodes have an int property
+    CNetwork<vector<double>> net_v(1000, false); //Every node has a vector<double> property
+
+If you don't want to specify a type you can use `CNetwork<>`, which is equivalent to the int type (it will be `void` in future versions to avoid storing unused space). 
+
+Then, you can simply operate with the properties:
+
+    net_i.set_value(4, 256); //Node 4 will have value 256
+    int number = net_i.get_value(4); //256
+    
+    net_v.set_value(20, {0.5,1.5,2.5}); //Assign a vector<double> to node 20
+    vector<double> v = net_v.get_value(20); //Get the vector 
+
 #Import and Export
 
 Finally, it is important to be able to export and import data. To import data, this should be saved in MTX format. This is the one employed at the [network repository](http://networkrepository.com/). It is defined as:
@@ -143,16 +163,50 @@ This format was created to represent a general NxM sparse matrix. Although most 
 Then we can do:
 
 ```c++
-CNetwork net(100);
+CNetwork<> net(100);
 net.read_mtx("my_network.mtx");
 ```
 
 in order to import all the data in the CNetwork class. In addition to that, it is also possible to export:
 
 ```c++
-net.write_graphml("graph_export", labels, info);
+net.write_graphml("graph_export", labels);
 net.write_mtx("mtx_export");
 ```
 
-where `labels` and `info` are two string vectors which are used to store additional information. In particular, labels are an alternative name for the node, instead of the index, while info is an additional parameter that maybe useful for the user.
-In the future, custom-user data for the nodes and links will be implemented as a template, and exported in the graphml file.   
+where `labels` is a string vector which is used to store additional information. In particular, labels are an alternative name for the node, instead of the index.
+
+## Adding properties to the net
+
+In CNetwork is possible to add additional properties to the nodes and links. This properties are intended to be useful for the visualization and export of the data of the graph. 
+
+A new property can be created like this:
+
+    net.define_property("double_prop", "double", true);
+    net.define_property("int_prop", "int", true);
+    net.define_property("bool_prop", "bool", true);
+    net.define_property("string_prop", "string", true);
+
+where only this four kinds of properties are the only ones allowed. First argument is the name of the property, and last one is `true` if it is a property for nodes. If false, it will be assigned to edges.
+
+Take in account that you have to create the properties *after* the creation of the network. Any change of the network topology (such as adding a node or removing a link) will result in errors when dealing with the properties.
+
+You can easily set the values for the properties:
+
+    for (i=0; i < net.get_node_count(); i++)
+    {
+        net.set_value("double_prop", i, 0.02*i);
+        net.set_value("int_prop", i, i);
+        net.set_value("bool_prop", i, bool(i%2));
+        net.set_value("string_prop", i, (string)"hola");
+    }
+
+where the first argument is the name of an existing property, next, the index of the node, and then the property. In the case of `string` variables it is very important to add the cast in order to avoid confusion with the boolean version of the function.
+It is possible to retrieve the values. Since different return types cannot be overloaded in C++, the name of the getters is slightly different for each type:
+
+    net.get_value_d("double_prop", i);
+    net.get_value_i("int_prop", i);
+    net.get_value_b("bool_prop", i);
+    net.get_value_s("string_prop", i);
+
+A side note: this property implementation could be also used to handle dynamical properties of the network if needed. Take in account that this properties are implemented through a map so it may run a bit slower than the values for nodes provided in the template (read above: Network Dynamics). In addition to that, the node value allow for arbitrary class property, and here only some native types can be used. Moreover, the network cannot change its topology while using the properties, so it is completely unuseful in this cases -in contrast with the node value.
