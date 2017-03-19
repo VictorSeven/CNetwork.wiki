@@ -5,11 +5,15 @@ Welcome to the CNetwork wiki! This page has all the information you need to use 
 
 Simply download the cpp class and save it. If you save it into your compiler's headers folder, then you can use it in your code as:
 
-    #include<CNet.cpp>
+```c++
+#include<CNet.cpp>
+```
 
 In other case you can copy it in the same folder of you main cpp file and use 
 
-    #include "path_to_file/CNet.cpp"
+```c++
+#include "path_to_file/CNet.cpp"
+```
 
 The code has to be compiled for C++11, since it makes heavy use of STL functions.
 
