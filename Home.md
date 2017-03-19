@@ -148,7 +148,9 @@ net_v.set_value(20, {0.5,1.5,2.5}); //Assign a vector<double> to node 20
 vector<double> v = net_v.get_value(20); //Get the vector 
 ```
 
-#Import and Export
+This property will not be exported with the network, and it is implemented purely for the dynamics.
+
+# Import and Export
 
 Finally, it is important to be able to export and import data. To import data, this should be saved in MTX format. This is the one employed at the [network repository](http://networkrepository.com/). It is defined as:
 
@@ -182,7 +184,7 @@ where `labels` is a string vector which is used to store additional information.
 
 ## Adding properties to the net
 
-In CNetwork is possible to add additional properties to the nodes and links. This properties are intended to be useful for the visualization and export of the data of the graph. 
+In CNetwork is possible to add additional properties to the nodes and links. This properties are intended to be useful for the visualization and export of the data of the graph, in contrast with the node values explained in the __Dynamics__ section. 
 
 A new property can be created like this:
 
@@ -218,4 +220,7 @@ net.get_value_b("bool_prop", i);
 net.get_value_s("string_prop", i);
 ```
 
+All the defined properties will be exported to the Graphml format when the method `write_graphml` is called. You can use them to to export some information.
+
 A side note: this property implementation could be also used to handle dynamical properties of the network if needed. Take in account that this properties are implemented through a map so it may run a bit slower than the values for nodes provided in the template (read above: Network Dynamics). In addition to that, the node value allow for arbitrary class property, and here only some native types can be used. Moreover, the network cannot change its topology while using the properties, so it is completely unuseful in this cases -in contrast with the node value.
+
