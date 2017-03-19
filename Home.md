@@ -21,7 +21,9 @@ The code has to be compiled for C++11, since it makes heavy use of STL functions
 
 First you want to create a CNetwork object using the constructor:
 
-    CNetwork<type> net(int max_network_size, bool is_weighted)
+```c++
+CNetwork<type> net(int max_network_size, bool is_weighted)
+```
 
 Take in account that the max_network_size is limited to 10<sup>6</sup> inside the class. You can tweak this value (MAX_SIZE, which is defined at the beginning of the code) if you need, but take in account the amount of memory needed for this.
 
