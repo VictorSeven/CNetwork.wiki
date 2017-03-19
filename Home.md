@@ -131,18 +131,22 @@ The order of `get_neigh_at` is only _O(1)_ since CNetwork architecture is simply
 
 In order to run some dynamics over the network, each node has a property assigned. The type of the property is given by the template. For example,
 
-    CNetwork<int> net_i(1000, false); //Nodes have an int property
-    CNetwork<vector<double>> net_v(1000, false); //Every node has a vector<double> property
+```c++
+CNetwork<int> net_i(1000, false); //Nodes have an int property
+CNetwork<vector<double>> net_v(1000, false); //Every node has a vector<double> property
+```
 
 If you don't want to specify a type you can use `CNetwork<>`, which is equivalent to the int type (it will be `void` in future versions to avoid storing unused space). 
 
 Then, you can simply operate with the properties:
 
-    net_i.set_value(4, 256); //Node 4 will have value 256
-    int number = net_i.get_value(4); //256
+```c++
+net_i.set_value(4, 256); //Node 4 will have value 256
+int number = net_i.get_value(4); //256
     
-    net_v.set_value(20, {0.5,1.5,2.5}); //Assign a vector<double> to node 20
-    vector<double> v = net_v.get_value(20); //Get the vector 
+net_v.set_value(20, {0.5,1.5,2.5}); //Assign a vector<double> to node 20
+vector<double> v = net_v.get_value(20); //Get the vector 
+```
 
 #Import and Export
 
@@ -182,10 +186,12 @@ In CNetwork is possible to add additional properties to the nodes and links. Thi
 
 A new property can be created like this:
 
-    net.define_property("double_prop", "double", true);
-    net.define_property("int_prop", "int", true);
-    net.define_property("bool_prop", "bool", true);
-    net.define_property("string_prop", "string", true);
+```c++
+net.define_property("double_prop", "double", true);
+net.define_property("int_prop", "int", true);
+net.define_property("bool_prop", "bool", true);
+net.define_property("string_prop", "string", true);
+```
 
 where only this four kinds of properties are the only ones allowed. First argument is the name of the property, and last one is `true` if it is a property for nodes. If false, it will be assigned to edges.
 
@@ -193,20 +199,23 @@ Take in account that you have to create the properties *after* the creation of t
 
 You can easily set the values for the properties:
 
-    for (i=0; i < net.get_node_count(); i++)
-    {
-        net.set_value("double_prop", i, 0.02*i);
-        net.set_value("int_prop", i, i);
-        net.set_value("bool_prop", i, bool(i%2));
-        net.set_value("string_prop", i, (string)"hola");
-    }
-
+```c++
+for (i=0; i < net.get_node_count(); i++)
+{
+    net.set_value("double_prop", i, 0.02*i);
+    net.set_value("int_prop", i, i);
+    net.set_value("bool_prop", i, bool(i%2)); 
+    net.set_value("string_prop", i, (string)"hola");
+}
+```
 where the first argument is the name of an existing property, next, the index of the node, and then the property. In the case of `string` variables it is very important to add the cast in order to avoid confusion with the boolean version of the function.
 It is possible to retrieve the values. Since different return types cannot be overloaded in C++, the name of the getters is slightly different for each type:
 
-    net.get_value_d("double_prop", i);
-    net.get_value_i("int_prop", i);
-    net.get_value_b("bool_prop", i);
-    net.get_value_s("string_prop", i);
+```c++
+net.get_value_d("double_prop", i);
+net.get_value_i("int_prop", i);
+net.get_value_b("bool_prop", i);
+net.get_value_s("string_prop", i);
+```
 
 A side note: this property implementation could be also used to handle dynamical properties of the network if needed. Take in account that this properties are implemented through a map so it may run a bit slower than the values for nodes provided in the template (read above: Network Dynamics). In addition to that, the node value allow for arbitrary class property, and here only some native types can be used. Moreover, the network cannot change its topology while using the properties, so it is completely unuseful in this cases -in contrast with the node value.
