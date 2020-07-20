@@ -47,15 +47,24 @@ You can create different well-known network models using the class. These are:
 net.create_albert_barabasi(int nodes, int m0, int m, unsigned int random_seed);
 net.create_configurational(int nodes, int kmin, double gamma, unsigned int random_seed);
 net.create_wats_strogatz(int nodes, int regular_connections, double p, unsigned int random_seed);
-net.create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed);
+net.create_erdos_renyi(int nodes, double mean_k, unsigned int random_seed, unsigned int n0, unsigned int nf);
 ```
 
 - For the Albert Barabasi network, `n` is the number of nodes to create, `m0` is the initial fully-connected set of nodes, and `m ` the number of links that a new node will have. 
 - For the configuration network, the first argument gives the number of nodes needed, and gamma is the exponent of the scale-free network (which has to be greater than 2).
 - For the Watts-Strogatz model, the number of regular connections is half of the degree of each node in the perfect regular, p=0, network.
-- Finally the Erdos-Renyi network is construction using the average degree and the number of nodes.
+- Finally the Erdos-Renyi network is construction using the average degree and the number of nodes. Apart from the random seed, the user can also provide two indices to generate the random connectivity in a part of the network only (see comment below).
 
 Note that all the methods require a random seed for the random number generator. Using always the same seed will lead to the same network, which is useful for testing. The argument is **optional** and set by default to 123456789. If you want different networks, be careful to change this number.
+
+> For the Erdos-Renyi network two additional arguments can be provided. These are the initial and final indices of nodes where to build the network, so only a sub-graph will present the random connectivity. This is to ease the construction of modular random networks, which is a very common task. The following code
+
+```c++
+net.create_erdos_renyi(100, 20, 123456789, 0, 40);
+net.create_erdos_renyi(100, 7.5, 987654321, 40, 100);
+```
+
+> creates a network composed by two disconnected subgraphs, where each one is a different Erdos-Renyi network with different connectivity).
 
 ## Adding/Removing nodes and links
 
@@ -87,6 +96,45 @@ net.remove_link(int from, int to);
 Both functions returns `true` if it the node exists, and `false` otherwise. This is useful in order to check if the link or node was existent or not.
 
 > As before, note that the behaviour of `remove_link` is different in both cases. In a directed network, if 0-1 exists and you try to erase 1-0, the function will return `false`.
+
+## Joining networks
+
+Another way to create a network is by joining several existing graphs. This is particularly useful to create modular networks with heterogeneous architectures for each module. This is done directly via the `CNetwork` constructor, passing a vector of smaller `CNetworks`, as
+
+```c++
+DirectedCNetwork<int, bool> net(); //Initial size 0
+
+vector<DirectedCNetwork<int, bool>> submodules; //To store several networks
+
+//Let's make manually each submodule and then add it to the vector.
+DirectedCNetwork<int, bool> subm1(2);
+DirectedCNetwork<int, bool> subm2(3);
+
+//Create module 1
+subm1.add_nodes(2);
+subm1.add_link(0, 1);
+
+//Create module 2
+subm2.add_nodes(3);
+subm2.add_link(0,1);
+subm2.add_link(0,2);
+
+//Add them to the vector
+submodules.push_back(subm1);
+submodules.push_back(subm2);
+
+//Assign them to the new network, joining them
+net = DirectedCNetwork<int, bool>(submodules);
+```
+
+In this example, `net` will contain 5 nodes. Node 0 will point to 1, while node 2 will point to 3 and 4. Notice that the modules are cleared by default during the join process to avoid big memory allocations. Otherwise, if you had 3 modules taking up 1GB each, during the copy 6GB of RAM are necessary. In this way, there would be just a peak of 4GB (immediately reduced to 3GB again). However, if you still need the individual modules, it can be indicated as 
+
+```c++
+bool erase_modules = false;
+net = DirectedCNetwork<int, bool>(submodules, erase_modules);
+```
+
+Finally, another caveat: this constructor is designed to create modular networks in an easy way, but not for making dynamical changes to the networks or remembering your cluster structure. It does _not_ copy the information stored in each node (nor the values or the custom properties). Then, initial conditions for dynamics must be fed after the complete network is built, not on the modules. Any information stored in the modules in lost when the complete network is done.
 
 # Exploring the Network
 
@@ -175,25 +223,43 @@ The order of `get_out` is only _O(1)_ since CNetwork architecture stores the nei
 
 ## Dynamics
 
-In order to run dynamics over the network, each node has a property assigned. The type of the property is given by the template. For example,
+To run dynamics over the network, it is often useful to store some kind of information in the nodes or links. This is provided by the template type. For example,
 
 ```c++
-CNetwork<int, bool> net_i(1000, false); //Nodes have an int property
-CNetwork<vector<double>, bool> net_v(1000, false); //Every node has a vector<double> property
+CNetwork<int> net_i(1000); //Each node has an int property, each link is 0 or 1 -connected or not-
+CNetwork<vector<double> > net_v(1000); //Every node has a vector<double> property
 ```
 
-If you don't want to specify a type you can use `CNetwork<>`, which is equivalent to the `void` type. Then, you can simply operate with the properties:
+If you don't want to specify a type you can use `CNetwork<>`, which is equivalent to the `void` type. Also, it is possible to feed a pair of types to the declaration in order to set also a custom type for the links:
 
 ```c++
-net_i[4] = 256; //Node 4 will have value 256
-int number = net_i[4]; //256
-
-vector<double> u = {0.5,1.5,2.5};
-net_v[20] = u; //Assign a vector<double> to node 20
-vector<double> v = net_v[20]; //Get the vector 
+CNetwork<int, double> net_i(1000, 1.0); //Each node has an int property. The network is weighted
 ```
 
-This property will not be exported with the network, and it is implemented purely for the dynamics. In the case of the edges, the property associated can be edited using the functions `get_weight(link_index)`  and `set_weight(link_index)`.
+Any type, custom struct or class is adequate to be stored at the nodes, which makes `CNetwork` adequate to integrate easily systems of coupled dynamical systems in a network. For example, a network of coupled oscillators could be done as
+
+```c++
+
+//Create your own struct or class with the information needed for the system of ODEs that characterize this unit
+struct dynamical_unit 
+{
+    double phase = 0.0;
+    double frequency = 1.0;
+    bool is_active = false;
+};
+
+//Creating a weighted network composed of dynamical units
+CNetwork<dynamical_unit, double> net(1000, 1.0); 
+
+bool is_myunit_active = net[42].is_active; //false, due to default constructor
+
+```
+
+In the case of the edges, the property associated can be edited using the functions `get_weight(link_index)`  and `set_weight(link_index)`. Note that the index used is associated directly with the link, which can be retrieved with `get_link_index(int from, int to)`.
+
+> **Important**: on the other hand, when setting a custom type for the links, take in account that `CNetwork` has a `SparseMatrix` implementation   under the hood in order to compute, e.g. network eigenvalues. For this reason, the types `bool`, `int`, `float`, `double` or `complex` are the only ones encouraged. If you want to use your own type, you would have to ensure yourself that is compatible with the `SparseMatrix` implementation. In principle, it should enough to overload the multiplication operator (`*`) but correct work is not ensured in this case.
+
+These properties will not be exported with the network when using the `write_mtx` or `write_graphml` functions, and it is implemented purely for the dynamics. 
 
 # Import and Export
 
